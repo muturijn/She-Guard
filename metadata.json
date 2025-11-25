@@ -1,0 +1,7 @@
+{
+  "name": "Copy of She-Shield Digital Hub",
+  "description": "A comprehensive digital literacy platform empowering women and girls with tools for online safety, secure activism, and GBV response resources.",
+  "requestFramePermissions": [
+    "geolocation"
+  ]
+}
