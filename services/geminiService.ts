@@ -1,12 +1,31 @@
 import { GoogleGenAI, GenerateContentResponse } from "@google/genai";
 import { GeoLocation, GroundingChunk } from '../types';
 
-const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
-
 const modelFlash = 'gemini-2.5-flash';
+
+// Helper to safely get the AI instance
+// This prevents the app from crashing immediately on load if the API key is missing
+const getAIClient = (): GoogleGenAI | null => {
+  const apiKey = process.env.API_KEY;
+  
+  if (!apiKey || apiKey.includes("API_KEY")) {
+    console.warn("Gemini API Key is missing or invalid. Please check your Netlify environment variables.");
+    return null;
+  }
+  
+  try {
+    return new GoogleGenAI({ apiKey });
+  } catch (error) {
+    console.error("Failed to initialize GoogleGenAI client:", error);
+    return null;
+  }
+};
 
 export const analyzePhishing = async (text: string): Promise<string> => {
   try {
+    const ai = getAIClient();
+    if (!ai) return "AI Analysis unavailable. (System: API Key missing)";
+
     const response: GenerateContentResponse = await ai.models.generateContent({
       model: modelFlash,
       contents: `Analyze the following text (email, message, or link description) for potential phishing or scam indicators. 
@@ -26,6 +45,9 @@ export const analyzePhishing = async (text: string): Promise<string> => {
 
 export const findLocalResources = async (location: GeoLocation, query: string): Promise<{ text: string, chunks: GroundingChunk[] }> => {
   try {
+    const ai = getAIClient();
+    if (!ai) return { text: "Location services unavailable. (System: API Key missing)", chunks: [] };
+
     const response: GenerateContentResponse = await ai.models.generateContent({
       model: modelFlash,
       contents: `Find local resources for: ${query}. Focus on women's shelters, legal aid for gender-based violence, or digital safety organizations near the provided location. Provide a summary of the best options.`,
@@ -56,6 +78,9 @@ export const findLocalResources = async (location: GeoLocation, query: string): 
 
 export const getSafetyAdvice = async (topic: string): Promise<string> => {
     try {
+        const ai = getAIClient();
+        if (!ai) return "Safety advice currently unavailable.";
+
         const response: GenerateContentResponse = await ai.models.generateContent({
             model: modelFlash,
             contents: `Give 3 concise, actionable tips regarding: ${topic}. tailored for a female activist or user protecting against digital GBV.`,
